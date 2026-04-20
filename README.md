@@ -17,7 +17,6 @@ Welcome to **Orion's Adventures: Space Invaders**, an atmospheric 2D arcade shoo
 - **Thunder Laser:** Press `Z` (If equipped)
 - **Nova Bomb:** Press `X` (If equipped)
 - **Super Shield:** Press `C` (If equipped)
-- **Cheat (Unlock All):** Press `U` anywhere in-game to unlock all enemies and gain 500 coins instantly.
 
 ## How to Play
 1. **Start the Game:** Open `index.html` in any modern web browser. 
