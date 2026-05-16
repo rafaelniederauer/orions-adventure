@@ -44,6 +44,7 @@ let purchasedItems = { thunder: false, missile: false, nova: false, rapid: false
 let equippedWeapon = 'default';
 let equippedSpecial = 'none';
 let equippedPassive = 'none';
+let equippedShip = 'normal';
 let shieldActive = false;
 
 // Boss Configs
@@ -54,10 +55,16 @@ const BOSS_TYPES = {
     'MANTIS': { title: 'CYBER-MANTIS', maxHealth: 3000, reward: 20 },
     'WORM': { title: 'PLASMA WORM', maxHealth: 6000, reward: 20 },
     'OVERLORD': { title: 'STELLAR OVERLORD', maxHealth: 6000, reward: 50 },
-    'NULL_CORE': { title: 'THE NULL CORE', maxHealth: 8000, reward: 100 }
+    'NULL_CORE': { title: 'THE NULL CORE', maxHealth: 8000, reward: 100 },
+    'LADY_WEBS': { title: 'LADY WEBS', maxHealth: 17000, reward: 10 },
+    'SPACIAL_BUTTERFLY': { title: 'Mr. FLY', maxHealth: 20000, reward: 15 },
+    'ASTRAL_DRAGON': { title: 'FURY DRAGON', maxHealth: 22000, reward: 20 },
+    'CASINO_BOSS': { title: 'Galaxian Casino', maxHealth: 22500, reward: 100 }
 };
 let currentTargetBoss = 'LUNAR';
-let defeatedBosses = { LUNAR: false, SOLAR: false, VOID: false, MANTIS: false, WORM: false, OVERLORD: false, NULL_CORE: false };
+let defeatedBosses = { LUNAR: false, SOLAR: false, VOID: false, MANTIS: false, WORM: false, OVERLORD: false, NULL_CORE: false, LADY_WEBS: false, SPACIAL_BUTTERFLY: false, ASTRAL_DRAGON: false, CASINO_BOSS: false };
+let dlcStoryWatched = false;
+let casinoStoryWatched = false;
 
 window.addEventListener('keydown', e => {
     keys[e.code] = true;
@@ -69,9 +76,20 @@ window.addEventListener('keydown', e => {
         defeatedBosses.MANTIS = true;
         defeatedBosses.WORM = true;
         defeatedBosses.OVERLORD = true;
+        defeatedBosses.NULL_CORE = true;
         globalCoins += 500;
         updateUI();
         alert("Cheat Activated: Galaxies Unlocked and +500 Coins!");
+    }
+    // Cheat command to unlock DLC
+    if (e.code === 'KeyD') {
+        dlcStoryWatched = true;
+        defeatedBosses.LADY_WEBS = true;
+        defeatedBosses.SPACIAL_BUTTERFLY = true;
+        defeatedBosses.ASTRAL_DRAGON = true;
+        defeatedBosses.CASINO_BOSS = true;
+        updateUI();
+        alert("Cheat Activated: DLC Unlocked!");
     }
 });
 window.addEventListener('keyup', e => keys[e.code] = false);
@@ -123,9 +141,29 @@ class Player {
     draw() {
         ctx.save();
         ctx.translate(this.x + this.width / 2, this.y + this.height / 2);
-        ctx.shadowBlur = 15; ctx.shadowColor = this.color; ctx.fillStyle = this.color;
-        ctx.beginPath(); ctx.moveTo(0, -this.height / 2); ctx.lineTo(-this.width / 2, this.height / 2);
-        ctx.lineTo(0, this.height / 4); ctx.lineTo(this.width / 2, this.height / 2); ctx.closePath(); ctx.fill();
+
+        if (equippedShip === 'astralship') {
+            // Astralship design (sleek, swept wings, gold/cyan)
+            ctx.shadowBlur = 20; ctx.shadowColor = '#ffd700'; ctx.fillStyle = '#ffd700';
+            ctx.beginPath();
+            ctx.moveTo(0, -this.height / 1.5); // Nose
+            ctx.lineTo(this.width / 2, this.height / 2); // Right Wingtip
+            ctx.lineTo(this.width / 4, this.height / 3); // Right Inner
+            ctx.lineTo(0, this.height / 2); // Engine Center
+            ctx.lineTo(-this.width / 4, this.height / 3); // Left Inner
+            ctx.lineTo(-this.width / 2, this.height / 2); // Left Wingtip
+            ctx.closePath();
+            ctx.fill();
+
+            // Cockpit
+            ctx.fillStyle = '#0ff'; ctx.shadowColor = '#0ff'; ctx.shadowBlur = 10;
+            ctx.beginPath(); ctx.moveTo(0, -this.height / 4); ctx.lineTo(10, 10); ctx.lineTo(-10, 10); ctx.closePath(); ctx.fill();
+        } else {
+            // Normal ship design
+            ctx.shadowBlur = 15; ctx.shadowColor = this.color; ctx.fillStyle = this.color;
+            ctx.beginPath(); ctx.moveTo(0, -this.height / 2); ctx.lineTo(-this.width / 2, this.height / 2);
+            ctx.lineTo(0, this.height / 4); ctx.lineTo(this.width / 2, this.height / 2); ctx.closePath(); ctx.fill();
+        }
 
         if (this.thunderActive) {
             ctx.restore();
@@ -190,6 +228,13 @@ class Player {
                 specialStatus.style.color = '#555';
                 triggerNovaBomb();
             }
+        } else if (equippedSpecial === 'astralDeck') {
+            if (keys['KeyX'] && !this.astralDeckUsed) {
+                this.astralDeckUsed = true;
+                specialStatus.innerText = 'USED';
+                specialStatus.style.color = '#555';
+                triggerAstralDeck();
+            }
         } else if (equippedSpecial === 'superShield') {
             if (keys['KeyC'] && !this.superShieldActive && now > this.superShieldCooldownTime) {
                 this.superShieldActive = true;
@@ -212,14 +257,31 @@ class Player {
         }
 
         if (keys['Space'] && performance.now() - this.lastShot > this.shootDelay && !this.thunderActive) {
-            if (equippedWeapon === 'missile') {
-                let p = new Projectile(this.x + this.width / 2, this.y, -12, '#ffaa00', true);
-                p.width = 12; p.height = 30; p.isMissile = true; p.bounce = false;
-                projectiles.push(p);
-                this.lastShot = performance.now() + 150;
+            if (equippedShip === 'astralship') {
+                // Double shot from wings
+                if (equippedWeapon === 'missile') {
+                    let p1 = new Projectile(this.x + 10, this.y, -12, '#ffaa00', true);
+                    p1.width = 12; p1.height = 30; p1.isMissile = true; p1.bounce = false;
+                    let p2 = new Projectile(this.x + this.width - 10, this.y, -12, '#ffaa00', true);
+                    p2.width = 12; p2.height = 30; p2.isMissile = true; p2.bounce = false;
+                    projectiles.push(p1, p2);
+                    this.lastShot = performance.now() + 150;
+                } else {
+                    projectiles.push(new Projectile(this.x + 10, this.y, -10, '#0ff', true));
+                    projectiles.push(new Projectile(this.x + this.width - 10, this.y, -10, '#0ff', true));
+                    this.lastShot = performance.now();
+                }
             } else {
-                projectiles.push(new Projectile(this.x + this.width / 2, this.y, -10, '#0ff', true));
-                this.lastShot = performance.now();
+                // Single shot from center
+                if (equippedWeapon === 'missile') {
+                    let p = new Projectile(this.x + this.width / 2, this.y, -12, '#ffaa00', true);
+                    p.width = 12; p.height = 30; p.isMissile = true; p.bounce = false;
+                    projectiles.push(p);
+                    this.lastShot = performance.now() + 150;
+                } else {
+                    projectiles.push(new Projectile(this.x + this.width / 2, this.y, -10, '#0ff', true));
+                    this.lastShot = performance.now();
+                }
             }
         }
     }
@@ -250,7 +312,14 @@ class Projectile {
     }
     draw() {
         ctx.fillStyle = this.color; ctx.shadowBlur = 10; ctx.shadowColor = this.color;
-        ctx.fillRect(this.x - this.width / 2, this.y, this.width, this.height);
+        if (this.isCard) {
+            ctx.fillStyle = '#fff'; ctx.fillRect(this.x - this.width / 2, this.y, this.width, this.height);
+            ctx.fillStyle = this.cardColor; ctx.font = '24px Arial'; ctx.shadowBlur = 0;
+            ctx.fillText(this.cardSuit, this.x - 8, this.y + 28);
+        } else {
+            ctx.fillRect(this.x - this.width / 2, this.y, this.width, this.height);
+        }
+        ctx.shadowBlur = 0;
     }
     update() {
         this.x += this.vx; this.y += this.vy;
@@ -285,19 +354,20 @@ class Boss {
         let conf = BOSS_TYPES[type];
         this.width = type === 'SOLAR' ? 120 : (type === 'VOID' ? 150 : 200);
         this.height = type === 'SOLAR' ? 120 : (type === 'VOID' ? 150 : 100);
-        if (['MANTIS', 'WORM', 'OVERLORD', 'NULL_CORE'].includes(type)) {
-            this.width = type === 'WORM' ? 300 : (type === 'OVERLORD' ? 250 : (type === 'NULL_CORE' ? 400 : 120));
-            this.height = type === 'WORM' ? 80 : (type === 'OVERLORD' ? 200 : (type === 'NULL_CORE' ? 120 : 150));
+        if (['MANTIS', 'WORM', 'OVERLORD', 'NULL_CORE', 'LADY_WEBS', 'SPACIAL_BUTTERFLY', 'ASTRAL_DRAGON', 'CASINO_BOSS'].includes(type)) {
+            this.width = type === 'WORM' ? 300 : (type === 'OVERLORD' ? 250 : (type === 'NULL_CORE' ? 400 : (type === 'LADY_WEBS' ? 200 : (type === 'SPACIAL_BUTTERFLY' ? 300 : (type === 'ASTRAL_DRAGON' ? 350 : (type === 'CASINO_BOSS' ? 100 : 120))))));
+            this.height = type === 'WORM' ? 80 : (type === 'OVERLORD' ? 200 : (type === 'NULL_CORE' ? 120 : (type === 'LADY_WEBS' ? 200 : (type === 'SPACIAL_BUTTERFLY' ? 200 : (type === 'ASTRAL_DRAGON' ? 150 : (type === 'CASINO_BOSS' ? 150 : 150))))));
         }
         this.x = canvas.width / 2 - this.width / 2; this.y = -200; this.targetY = 50;
         this.health = conf.maxHealth; this.maxHealth = conf.maxHealth; this.reward = conf.reward;
         this.type = type;
         this.color = type === 'LUNAR' ? '#ff007f' : (type === 'SOLAR' ? '#ffcc00' : '#8a2be2');
-        if (['MANTIS', 'WORM', 'OVERLORD', 'NULL_CORE'].includes(type)) {
-            this.color = type === 'MANTIS' ? '#0f0' : (type === 'WORM' ? '#0ff' : (type === 'NULL_CORE' ? '#ff00ff' : '#fff'));
+        if (['MANTIS', 'WORM', 'OVERLORD', 'NULL_CORE', 'LADY_WEBS', 'SPACIAL_BUTTERFLY', 'ASTRAL_DRAGON', 'CASINO_BOSS'].includes(type)) {
+            this.color = type === 'MANTIS' ? '#0f0' : (type === 'WORM' ? '#0ff' : (type === 'NULL_CORE' ? '#ff00ff' : (type === 'LADY_WEBS' ? '#00ffcc' : (type === 'SPACIAL_BUTTERFLY' ? '#ff00ff' : (type === 'ASTRAL_DRAGON' ? '#ff6600' : (type === 'CASINO_BOSS' ? '#ffd700' : '#fff'))))));
         }
         this.speedX = 3; this.dirX = 1; this.markedForDeletion = false;
         this.attackPhase = 0; this.lastAttack = performance.now(); this.fase = 1;
+        this.lastMiniSpiderSpawn = performance.now();
     }
     draw() {
         ctx.save(); ctx.translate(this.x + this.width / 2, this.y + this.height / 2);
@@ -335,6 +405,120 @@ class Boss {
             ctx.fillStyle = '#10002b'; ctx.fill(); ctx.stroke();
             ctx.beginPath(); ctx.arc(0, 0, 40 + pulse, 0, Math.PI * 2); ctx.fillStyle = '#ff00ff'; ctx.fill();
             for (let i = 0; i < 6; i++) { ctx.rotate(Math.PI / 3); ctx.fillRect(this.width / 3, -5, 40, 10); }
+        } else if (this.type === 'LADY_WEBS') {
+            // Draw spider body
+            ctx.beginPath(); ctx.arc(0, 20, 50, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.arc(0, -30, 30, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            // Draw legs
+            ctx.lineWidth = 4;
+            for (let i = 0; i < 4; i++) {
+                let legAngle = Math.PI / 6 + (i * Math.PI / 8) + (Math.sin(performance.now() / 200) * 0.1);
+                // Left legs
+                ctx.beginPath(); ctx.moveTo(-40, 10); ctx.lineTo(-80, 10 + Math.sin(legAngle) * 40); ctx.lineTo(-110, 40 + Math.sin(legAngle) * 40); ctx.stroke();
+                // Right legs
+                ctx.beginPath(); ctx.moveTo(40, 10); ctx.lineTo(80, 10 + Math.sin(legAngle) * 40); ctx.lineTo(110, 40 + Math.sin(legAngle) * 40); ctx.stroke();
+            }
+            // Eyes
+            ctx.fillStyle = '#ff0000';
+            ctx.beginPath(); ctx.arc(-10, -40, 5, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(10, -40, 5, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(-20, -30, 3, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(20, -30, 3, 0, Math.PI * 2); ctx.fill();
+            ctx.lineWidth = 2; // reset
+        } else if (this.type === 'SPACIAL_BUTTERFLY') {
+            // Draw butterfly wings with flapping animation
+            let flap = Math.sin(performance.now() / 150) * 0.5 + 0.5; // 0 to 1
+            ctx.save();
+            ctx.scale(1 - (flap * 0.4), 1); // squish horizontally for 3D flap effect
+            ctx.fillStyle = 'rgba(255, 0, 255, 0.8)';
+            ctx.shadowColor = '#0ff'; ctx.shadowBlur = 20;
+
+            // Left wing
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-150, -150, -120, 50); ctx.quadraticCurveTo(-50, 100, 0, 0); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-100, 150, -50, 120); ctx.quadraticCurveTo(-30, 50, 0, 0); ctx.fill(); ctx.stroke();
+
+            // Right wing
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(150, -150, 120, 50); ctx.quadraticCurveTo(50, 100, 0, 0); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(100, 150, 50, 120); ctx.quadraticCurveTo(30, 50, 0, 0); ctx.fill(); ctx.stroke();
+            ctx.restore();
+
+            // Body
+            ctx.fillStyle = '#0ff'; ctx.shadowColor = '#fff';
+            ctx.beginPath(); ctx.ellipse(0, 0, 15, 60, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(0, -60, 20, 0, Math.PI * 2); ctx.fill();
+            // Antennae
+            ctx.beginPath(); ctx.moveTo(-10, -75); ctx.quadraticCurveTo(-30, -100, -50, -90); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(10, -75); ctx.quadraticCurveTo(30, -100, 50, -90); ctx.stroke();
+        } else if (this.type === 'ASTRAL_DRAGON') {
+            // Draw serpentine dragon body
+            ctx.shadowColor = '#ff6600'; ctx.shadowBlur = 15;
+            let segments = 12;
+            let time = performance.now() / 300;
+
+            // Draw tail to head so head is on top
+            for (let i = segments; i >= 0; i--) {
+                let segX = (i * 20) * Math.sin(time + i * 0.5);
+                let segY = -20 + (i * 15) + Math.cos(time + i * 0.5) * 5;
+                let segRadius = 30 - (i * 1.5);
+
+                ctx.fillStyle = i % 2 === 0 ? '#ff6600' : '#ff00ff'; // Alternating orange and purple
+                ctx.beginPath(); ctx.arc(segX, segY, segRadius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+                // Draw scales/spikes
+                if (i > 0) {
+                    ctx.fillStyle = '#ffcc00';
+                    ctx.beginPath(); ctx.moveTo(segX - segRadius, segY); ctx.lineTo(segX - segRadius - 15, segY - 10); ctx.lineTo(segX - segRadius + 10, segY - 15); ctx.fill();
+                    ctx.beginPath(); ctx.moveTo(segX + segRadius, segY); ctx.lineTo(segX + segRadius + 15, segY - 10); ctx.lineTo(segX + segRadius - 10, segY - 15); ctx.fill();
+                }
+            }
+
+            // Head
+            let headX = 0; let headY = -30;
+            ctx.fillStyle = '#ff6600';
+            ctx.beginPath(); ctx.moveTo(headX, headY + 30); ctx.lineTo(headX - 40, headY - 10); ctx.lineTo(headX + 40, headY - 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // Horns
+            ctx.fillStyle = '#ffcc00'; ctx.shadowBlur = 5;
+            ctx.beginPath(); ctx.moveTo(headX - 20, headY - 10); ctx.quadraticCurveTo(headX - 40, headY - 50, headX - 60, headY - 30); ctx.lineTo(headX - 10, headY - 10); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(headX + 20, headY - 10); ctx.quadraticCurveTo(headX + 40, headY - 50, headX + 60, headY - 30); ctx.lineTo(headX + 10, headY - 10); ctx.fill();
+
+            // Eyes
+            ctx.fillStyle = '#0ff'; ctx.shadowColor = '#0ff'; ctx.shadowBlur = 10;
+            ctx.beginPath(); ctx.arc(headX - 15, headY + 5, 5, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(headX + 15, headY + 5, 5, 0, Math.PI * 2); ctx.fill();
+        } else if (this.type === 'CASINO_BOSS') {
+            // Draw Poker Player (Floating figure with orbiting cards)
+            let time = performance.now();
+            ctx.shadowColor = '#ffd700'; ctx.shadowBlur = 20;
+
+            // Body
+            ctx.fillStyle = '#fff';
+            ctx.beginPath(); ctx.moveTo(0, -30); ctx.lineTo(-40, 40); ctx.lineTo(40, 40); ctx.closePath(); ctx.fill();
+            // Suit details on body
+            ctx.fillStyle = '#ff0000'; ctx.beginPath(); ctx.arc(0, 10, 10, 0, Math.PI * 2); ctx.fill();
+
+            // Head (floating)
+            let headY = -50 + Math.sin(time / 200) * 10;
+            ctx.fillStyle = '#ffcc00';
+            ctx.beginPath(); ctx.arc(0, headY, 20, 0, Math.PI * 2); ctx.fill();
+            // Sunglasses
+            ctx.fillStyle = '#000'; ctx.shadowBlur = 0;
+            ctx.fillRect(-15, headY - 5, 12, 8); ctx.fillRect(3, headY - 5, 12, 8);
+
+            // Orbiting Cards
+            ctx.shadowColor = '#fff'; ctx.shadowBlur = 10;
+            for (let i = 0; i < 4; i++) {
+                let angle = (time / 500) + (i * Math.PI / 2);
+                let cardX = Math.cos(angle) * 80;
+                let cardY = Math.sin(angle) * 30 + 10; // elliptical orbit
+                ctx.save();
+                ctx.translate(cardX, cardY);
+                ctx.rotate(angle * 2);
+                ctx.fillStyle = '#fff'; ctx.fillRect(-10, -15, 20, 30);
+                ctx.fillStyle = i % 2 === 0 ? '#ff0000' : '#000';
+                ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill(); // simple suit
+                ctx.restore();
+            }
         }
 
         ctx.fillStyle = '#ff0'; ctx.beginPath(); ctx.arc(0, 0, 20 + pulse / 2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
@@ -415,6 +599,89 @@ class Boss {
                 for (let i = 0; i < numSpawns; i++) {
                     aliens.push(new Alien(this.x + this.width / 2 + rand(-200, 200), this.y + this.height));
                 }
+            } else if (this.type === 'LADY_WEBS') {
+                if (this.attackPhase === 3) {
+                    // Super Webs (large spread)
+                    let numProjectiles = 7 + this.fase * 3;
+                    for (let i = 0; i < numProjectiles; i++) {
+                        let angle = Math.PI + (i * Math.PI / numProjectiles);
+                        let spd = rand(4, 7);
+                        projectiles.push(new Projectile(this.x + this.width / 2, this.y + this.height, Math.cos(angle) * spd, Math.abs(Math.sin(angle)) * spd + 2, '#fff', false, false, 6, 6));
+                    }
+                } else {
+                    // Spider Attack
+                    for (let i = 0; i < 3 + this.fase; i++) {
+                        let p = new Projectile(this.x + this.width / 2 + rand(-50, 50), this.y + this.height, rand(-3, 3), 5 + this.fase, '#00ffcc', false, true, 8, 8);
+                        projectiles.push(p);
+                    }
+                }
+            } else if (this.type === 'SPACIAL_BUTTERFLY') {
+                if (this.attackPhase === 3) {
+                    // Spacial Attack (Hypnotic spiral or star pattern)
+                    for (let i = 0; i < 8 + this.fase * 2; i++) {
+                        let angle = (i * Math.PI * 2) / (8 + this.fase * 2) + (now / 1000);
+                        let spd = rand(2, 4);
+                        projectiles.push(new Projectile(this.x + this.width / 2, this.y + this.height / 2, Math.cos(angle) * spd, Math.sin(angle) * spd + 1, '#ff00ff', false, true, 10, 10));
+                    }
+                } else {
+                    // Normal Attack (Curved burst)
+                    for (let i = 0; i < 2 + this.fase; i++) {
+                        let p = new Projectile(this.x + this.width / 2 + rand(-30, 30), this.y + this.height, rand(-4, 4), 4 + this.fase, '#0ff', false, false, 8, 16);
+                        projectiles.push(p);
+                    }
+                }
+            } else if (this.type === 'ASTRAL_DRAGON') {
+                if (this.attackPhase === 3) {
+                    // Tail Sweep (Fast horizontal arc)
+                    let sweepDir = rand(-1, 1) > 0 ? 1 : -1;
+                    for (let i = 0; i < 6 + this.fase; i++) {
+                        let p = new Projectile(this.x + this.width / 2 + (sweepDir * i * 30), this.y + this.height, sweepDir * (5 + i), 3 + this.fase, '#ff00ff', false, false, 8, 8);
+                        projectiles.push(p);
+                    }
+                } else {
+                    // Dragon's Breath (Wide fiery cone)
+                    for (let i = 0; i < 6 + this.fase * 2; i++) {
+                        let angle = Math.PI / 2 + rand(-Math.PI / 4, Math.PI / 4); // Cone downwards
+                        let spd = rand(4, 7);
+                        projectiles.push(new Projectile(this.x + this.width / 2, this.y + this.height - 20, Math.cos(angle) * spd, Math.sin(angle) * spd, '#ff6600', false, true, 12, 12));
+                    }
+                }
+            } else if (this.type === 'CASINO_BOSS') {
+                if (this.attackPhase === 3) {
+                    // Super Card
+                    let pCard = new Projectile(this.x + this.width / 2, this.y + this.height / 2, 0, 4 + this.fase, '#fff', false, false, 40, 60);
+                    projectiles.push(pCard);
+
+                    // Chip Rain (Lots of fast-falling circular projectiles from the top of the boss)
+                    for (let i = 0; i < 8 + this.fase * 3; i++) {
+                        let p = new Projectile(this.x + this.width / 2 + rand(-150, 150), this.y, rand(-3, 3), rand(5, 9), '#ffd700', false, false, 15, 15);
+                        projectiles.push(p);
+                    }
+                } else {
+                    // Card Toss (Spinning rectangles)
+                    for (let i = 0; i < 4 + this.fase; i++) {
+                        let angle = Math.PI / 2 + rand(-Math.PI / 6, Math.PI / 6);
+                        let spd = rand(6, 10);
+                        projectiles.push(new Projectile(this.x + this.width / 2, this.y + this.height / 2, Math.cos(angle) * spd, Math.sin(angle) * spd, '#fff', false, false, 10, 20));
+                    }
+                }
+            }
+        }
+
+        // DLC mini-minion spawning logic
+        if (['LADY_WEBS', 'SPACIAL_BUTTERFLY', 'ASTRAL_DRAGON', 'CASINO_BOSS'].includes(this.type) && this.y >= this.targetY) {
+            let baseInterval = this.type === 'SPACIAL_BUTTERFLY' ? 9000 : (this.type === 'ASTRAL_DRAGON' ? 8000 : 7000);
+            let spawnInterval = baseInterval - (this.fase * 1000);
+            if (now - this.lastMiniSpiderSpawn > spawnInterval) {
+                this.lastMiniSpiderSpawn = now;
+                let cols = 8;
+                let startX = 60;
+                alienGrid.velocityX = (this.type === 'SPACIAL_BUTTERFLY' ? 1.0 : 1.5) + (this.fase * 0.5);
+                for (let c = 0; c < cols; c++) {
+                    let minion = new Alien(startX + c * 80, -30);
+                    minion.color = this.type === 'LADY_WEBS' ? '#00ffcc' : (this.type === 'ASTRAL_DRAGON' ? '#ff6600' : '#ff00ff');
+                    aliens.push(minion);
+                }
             }
         }
     }
@@ -459,14 +726,24 @@ function initGame() {
     player = new Player(); projectiles = []; particles = []; boss = null; score = 0; currentWave = 1;
     updateScore(); player.health = player.maxHealth; healthBar.style.width = '100%';
     shieldActive = (equippedPassive === 'shield');
+    window.casinoEndingActive = false;
 
     // UI prep
     if (equippedWeapon === 'thunder') { thunderStatusWrap.classList.remove('hidden'); } else { thunderStatusWrap.classList.add('hidden'); }
-    if (equippedSpecial === 'nova') { specialStatusWrap.classList.remove('hidden'); specialStatus.innerText = 'READY (Press X)'; specialStatus.style.color = '#0ff'; } else { specialStatusWrap.classList.add('hidden'); }
+    if (equippedSpecial === 'nova') { specialStatusWrap.classList.remove('hidden'); specialStatus.innerText = 'READY (Press X)'; specialStatus.style.color = '#0ff'; }
+    else if (equippedSpecial === 'astralDeck') { specialStatusWrap.classList.remove('hidden'); specialStatus.innerText = 'READY (Press X)'; specialStatus.style.color = '#ff0000'; }
+    else { specialStatusWrap.classList.add('hidden'); }
     if (equippedSpecial === 'superShield') { superShieldStatusWrap.classList.remove('hidden'); superShieldStatus.innerText = 'READY (Press C)'; superShieldStatus.style.color = '#0ff'; } else { superShieldStatusWrap.classList.add('hidden'); }
 
-    spawnWave(currentWave);
-    gameState = 'PLAYING';
+    if (['LADY_WEBS', 'SPACIAL_BUTTERFLY', 'ASTRAL_DRAGON', 'CASINO_BOSS'].includes(currentTargetBoss)) {
+        // Skip waves for DLC bosses
+        gameState = 'BOSS';
+        boss = new Boss(currentTargetBoss);
+        aliens = []; // Clean aliens array
+    } else {
+        spawnWave(currentWave);
+        gameState = 'PLAYING';
+    }
 }
 
 function updateScore() {
@@ -489,10 +766,43 @@ function endGame(state, reward = 0) {
         typeEndStoryText("The Null Core has collapsed... The Cosmic Invaders are no more... You have saved the Orion Sector... and secured the future of humanity. THANK YOU FOR PLAYING!");
         return;
     }
+
+    if (state === 'VICTORY' && currentTargetBoss === 'CASINO_BOSS' && !window.casinoEndingActive) {
+        window.casinoEndingActive = true;
+        window.tempReward = reward;
+        gameState = 'ENDING';
+        hud.classList.add('hidden');
+        currentCasinoEndingSlide = 0;
+        updateCasinoEndingSlide();
+        switchScreen(document.getElementById('casino-ending-screen'));
+        return;
+    }
     gameState = state;
     hud.classList.add('hidden');
     if (state === 'GAMEOVER') { gameOverScreen.classList.remove('hidden'); finalScoreEl.innerText = score; }
-    else if (state === 'VICTORY') { victoryScreen.classList.remove('hidden'); victoryCoins.innerText = reward; }
+    else if (state === 'VICTORY') {
+        victoryScreen.classList.remove('hidden');
+        victoryCoins.innerText = reward;
+
+        let relicText = document.getElementById('victory-relic-text');
+        if (relicText) {
+            if (currentTargetBoss === 'LADY_WEBS') {
+                relicText.innerText = "You won the Astral Relic: ASTRAL DIAMONDS!";
+                relicText.classList.remove('hidden');
+            } else if (currentTargetBoss === 'SPACIAL_BUTTERFLY') {
+                relicText.innerText = "You won the Astral Relic: ASTRAL WINGS!";
+                relicText.classList.remove('hidden');
+            } else if (currentTargetBoss === 'ASTRAL_DRAGON') {
+                relicText.innerText = "You won the Astral Relic: ASTRAL SCALE!";
+                relicText.classList.remove('hidden');
+            } else if (currentTargetBoss === 'CASINO_BOSS') {
+                relicText.innerText = "You won the Astral Relic: ASTRAL DECK!";
+                relicText.classList.remove('hidden');
+            } else {
+                relicText.classList.add('hidden');
+            }
+        }
+    }
 }
 
 function typeEndStoryText(text) {
@@ -525,6 +835,20 @@ function triggerNovaBomb() {
     setTimeout(() => flash.remove(), 550);
 }
 
+function triggerAstralDeck() {
+    let suits = ['♠', '♥', '♣', '♦'];
+    let colors = ['#000', '#f00', '#000', '#f00'];
+    let angles = [-0.3, -0.1, 0.1, 0.3];
+    for (let i = 0; i < 4; i++) {
+        let p = new Projectile(player.x + player.width / 2, player.y, Math.sin(angles[i]) * 8, -Math.cos(angles[i]) * 8, '#fff', true, false, 30, 45);
+        p.isCard = true;
+        p.cardSuit = suits[i];
+        p.cardColor = colors[i];
+        p.damage = 1000;
+        projectiles.push(p);
+    }
+}
+
 function runThunderLaserCollision() {
     if (!player.thunderActive) return;
     let beam = { x: player.x + player.width / 2 - 10, y: 0, width: 20, height: player.y };
@@ -534,8 +858,8 @@ function runThunderLaserCollision() {
         if (checkCollision(beam, a)) { createParticles(a.x + a.width / 2, a.y + a.height / 2, a.color, 15); score += a.points; updateScore(); aliens.splice(j, 1); }
     }
 
-    // Destroy enemy projectiles during Null Core boss fight
-    if (boss && boss.type === 'NULL_CORE') {
+    // Destroy enemy projectiles during Null Core and Casino Boss fights
+    if (boss && (boss.type === 'NULL_CORE' || boss.type === 'CASINO_BOSS')) {
         for (let j = projectiles.length - 1; j >= 0; j--) {
             let p = projectiles[j];
             if (!p.isPlayer && !p.markedForDeletion && checkCollision(beam, p)) {
@@ -578,8 +902,8 @@ function update() {
                     createParticles(a.x + a.width / 2, a.y + a.height / 2, a.color, 15);
                     score += a.points; updateScore();
                     a.markedForDeletion = true;
-                } else if (boss && boss.type === 'NULL_CORE') {
-                    // In Null Core fight, aliens just disappear at the bottom instead of instakilling
+                } else if (boss && ['NULL_CORE', 'LADY_WEBS', 'SPACIAL_BUTTERFLY', 'ASTRAL_DRAGON', 'CASINO_BOSS'].includes(boss.type)) {
+                    // In these fights, aliens just disappear at the bottom instead of instakilling
                     createParticles(a.x + a.width / 2, a.y + a.height / 2, a.color, 10);
                     a.markedForDeletion = true;
                 } else {
@@ -602,9 +926,9 @@ function update() {
                 let a = aliens[j];
                 if (checkCollision(p, a)) { createParticles(a.x + a.width / 2, a.y + a.height / 2, a.color, 15); score += a.points; updateScore(); aliens.splice(j, 1); p.markedForDeletion = true; break; }
             }
-            if (boss && !p.markedForDeletion && checkCollision(p, boss)) { boss.takeDamage(p.isMissile ? 150 : 25); p.markedForDeletion = true; }
+            if (boss && !p.markedForDeletion && checkCollision(p, boss)) { boss.takeDamage(p.damage ? p.damage : (p.isMissile ? 150 : 25)); p.markedForDeletion = true; }
 
-            if (boss && boss.type === 'NULL_CORE' && !p.markedForDeletion) {
+            if (boss && (boss.type === 'NULL_CORE' || boss.type === 'CASINO_BOSS') && !p.markedForDeletion) {
                 for (let k = projectiles.length - 1; k >= 0; k--) {
                     let ep = projectiles[k];
                     if (!ep.isPlayer && !ep.markedForDeletion && checkCollision(p, ep)) {
@@ -636,6 +960,48 @@ function drawArenaBackground() {
         ctx.fillStyle = gradient; ctx.fillRect(0, 0, canvas.width, canvas.height);
     } else if (currentTargetBoss === 'VOID') {
         ctx.fillStyle = 'rgba(20, 0, 40, 0.5)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    } else if (currentTargetBoss === 'CASINO_BOSS') {
+        // Neon City Background
+        ctx.fillStyle = 'rgba(10, 0, 30, 0.8)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Draw City Silhouettes
+        ctx.fillStyle = '#0a001a';
+        ctx.fillRect(50, canvas.height - 200, 80, 200);
+        ctx.fillRect(150, canvas.height - 300, 100, 300);
+        ctx.fillRect(280, canvas.height - 150, 60, 150);
+        ctx.fillRect(380, canvas.height - 250, 120, 250);
+        ctx.fillRect(550, canvas.height - 350, 90, 350);
+        ctx.fillRect(680, canvas.height - 180, 100, 180);
+
+        // Glowing Neon Windows
+        ctx.shadowColor = '#ff00ff';
+        ctx.shadowBlur = 15;
+        let time = performance.now();
+        for (let i = 0; i < 5; i++) {
+            ctx.fillStyle = Math.sin(time / 500 + i) > 0 ? '#ff00ff' : '#00ffff';
+            if (i % 2 === 0) ctx.fillRect(170, canvas.height - 280 + i * 40, 20, 20);
+            ctx.fillStyle = Math.cos(time / 400 + i) > 0 ? '#00ffff' : '#ff00ff';
+            if (i % 2 !== 0) ctx.fillRect(420, canvas.height - 230 + i * 30, 15, 15);
+            ctx.fillStyle = Math.sin(time / 600 + i) > 0 ? '#ff00ff' : '#ffd700';
+            ctx.fillRect(570, canvas.height - 320 + i * 50, 25, 20);
+        }
+        ctx.shadowBlur = 0; // reset
+
+        // Synthwave Grid
+        ctx.strokeStyle = 'rgba(0, 255, 255, 0.3)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i <= canvas.width; i += 40) {
+            ctx.moveTo(i, canvas.height / 2 + 100);
+            ctx.lineTo((i - canvas.width / 2) * 4 + canvas.width / 2, canvas.height);
+        }
+        let horizonY = canvas.height / 2 + 100;
+        for (let j = horizonY; j < canvas.height; j += (j - horizonY) * 0.3 + 5) {
+            ctx.moveTo(0, j);
+            ctx.lineTo(canvas.width, j);
+        }
+        ctx.stroke();
     }
 }
 
@@ -670,18 +1036,39 @@ function updateUI() {
     if (purchasedItems.missile) { document.getElementById('equip-missile-btn').classList.remove('hidden'); }
     if (purchasedItems.nova) { document.getElementById('equip-nova-btn').classList.remove('hidden'); }
     if (purchasedItems.superShield) { document.getElementById('equip-super-shield-btn').classList.remove('hidden'); }
+    if (defeatedBosses.CASINO_BOSS) {
+        let astralDeckBtn = document.getElementById('equip-astral-deck-btn');
+        if (astralDeckBtn) astralDeckBtn.classList.remove('hidden');
+    }
     if (purchasedItems.rapid) { document.getElementById('equip-rapid-btn').classList.remove('hidden'); }
     if (purchasedItems.shield) { document.getElementById('equip-shield-btn').classList.remove('hidden'); }
 
+    if (dlcStoryWatched) {
+        let astralBtn = document.getElementById('equip-ship-astral-btn');
+        if (astralBtn) astralBtn.classList.remove('hidden');
+    }
+
     let loadoutText = 'Currently Equipped: ';
+    loadoutText += equippedShip === 'astralship' ? 'Astralship' : 'Space Ship (Normal)';
+    loadoutText += ' | ';
     loadoutText += equippedWeapon === 'thunder' ? 'Thunder Laser' : (equippedWeapon === 'missile' ? 'Heavy Missile' : 'Basic Blaster');
     loadoutText += ' | ';
-    loadoutText += equippedSpecial === 'nova' ? 'Nova Bomb' : (equippedSpecial === 'superShield' ? 'Super Shield' : 'No Special');
+    loadoutText += equippedSpecial === 'nova' ? 'Nova Bomb' : (equippedSpecial === 'superShield' ? 'Super Shield' : (equippedSpecial === 'astralDeck' ? 'Astral Deck' : 'No Special'));
     loadoutText += ' | ';
     loadoutText += equippedPassive === 'rapid' ? 'Rapid Engine' : (equippedPassive === 'shield' ? 'Energy Shield' : 'No Passive');
 
     let ld = document.getElementById('current-loadout');
     if (ld) ld.innerText = loadoutText;
+
+    // Casino Unlock Logic
+    let casinoBtn = document.getElementById('galaxian-casino-btn');
+    if (casinoBtn && defeatedBosses.LADY_WEBS && defeatedBosses.SPACIAL_BUTTERFLY && defeatedBosses.ASTRAL_DRAGON) {
+        casinoBtn.disabled = false;
+        casinoBtn.innerHTML = 'GALAXIAN CASINO<br><small>(100 Coins)</small>';
+        casinoBtn.setAttribute('data-boss', 'CASINO_BOSS');
+        casinoBtn.style.borderColor = '#ff0000';
+        casinoBtn.style.color = '#ff0000';
+    }
 
     // Update Galaxy UI
     if (defeatedBosses.LUNAR && defeatedBosses.SOLAR && defeatedBosses.VOID) {
@@ -698,8 +1085,26 @@ function updateUI() {
     }
     document.querySelectorAll('.boss-btn').forEach(btn => {
         let bType = btn.getAttribute('data-boss');
-        if (defeatedBosses[bType]) btn.classList.add('defeated');
+        if (bType && defeatedBosses[bType]) btn.classList.add('defeated');
     });
+
+    let startDlcBtn = document.getElementById('start-dlc-btn');
+    if (startDlcBtn) {
+        if (defeatedBosses.NULL_CORE && !dlcStoryWatched) {
+            startDlcBtn.classList.remove('hidden');
+        } else {
+            startDlcBtn.classList.add('hidden');
+        }
+    }
+
+    let galaxy4 = document.getElementById('galaxy-4');
+    if (galaxy4) {
+        if (dlcStoryWatched) {
+            galaxy4.classList.remove('hidden');
+        } else {
+            galaxy4.classList.add('hidden');
+        }
+    }
 }
 
 function switchScreen(screen) {
@@ -744,6 +1149,129 @@ document.getElementById('skip-intro-btn').addEventListener('click', () => {
     gameState = 'START_MENU';
     switchScreen(startScreen);
 });
+
+// DLC Story Logic
+const dlcStoryScreen = document.getElementById('dlc-story-screen');
+const dlcStoryImage = document.getElementById('dlc-story-image');
+const dlcStoryTextDisplay = document.getElementById('dlc-story-text-display');
+const dlcStorySlides = [
+    { text: "Nebula Pilot is betting in the Galaxian Casino. But then it appears the best player of the Casino.", img: "dlc_intro.png" },
+    { text: "He says: 'I bet you that I will win this match of poker.'\n'Oh yes? So I bet to!'", img: "dlc_intro.png" },
+    { text: "'But if I win you will do what I want, but if I loose you will win 500 coins.'\n'OK! All in, do you enter?'\n'Yes I have a great hand.'", img: "dlc_intro.png" },
+    { text: "'Ha You lost!'\n'What, OK what do you want.'", img: "dlc_intro.png" },
+    { text: "'Get me all the astral relics, and I'm going to help you, my mechanics might have something to help you.'", img: "dlc_intro.png" }
+];
+let currentDlcStorySlide = 0;
+
+function updateDlcStorySlide() {
+    dlcStoryImage.style.opacity = 0;
+    setTimeout(() => {
+        dlcStoryImage.src = dlcStorySlides[currentDlcStorySlide].img;
+        dlcStoryTextDisplay.innerText = dlcStorySlides[currentDlcStorySlide].text;
+        dlcStoryImage.style.opacity = 1;
+    }, 150);
+}
+
+function finishDlcStory() {
+    dlcStoryWatched = true;
+    gameState = 'START_MENU';
+    switchScreen(startScreen);
+}
+
+document.getElementById('start-dlc-btn').addEventListener('click', () => {
+    currentDlcStorySlide = 0;
+    updateDlcStorySlide();
+    switchScreen(dlcStoryScreen);
+});
+
+document.getElementById('next-dlc-story-btn').addEventListener('click', () => {
+    currentDlcStorySlide++;
+    if (currentDlcStorySlide >= dlcStorySlides.length) {
+        finishDlcStory();
+    } else {
+        updateDlcStorySlide();
+    }
+});
+
+document.getElementById('skip-dlc-intro-btn').addEventListener('click', () => {
+    finishDlcStory();
+});
+
+// Casino Story Logic
+const casinoStoryScreen = document.getElementById('casino-story-screen');
+const casinoStoryTextDisplay = document.getElementById('casino-story-text-display');
+const casinoStorySlides = [
+    { text: "Well, well, well... Orion. You've certainly been busy collecting those Astral Relics." },
+    { text: "I'm a betting man, so I'll make you a deal you can't refuse." },
+    { text: "Beat me in a little game, and the Neon Center is yours." },
+    { text: "But if you lose... your soul belongs to the Galaxian Casino forever! Let's play!" }
+];
+let currentCasinoStorySlide = 0;
+
+function updateCasinoStorySlide() {
+    casinoStoryTextDisplay.style.opacity = 0;
+    setTimeout(() => {
+        casinoStoryTextDisplay.innerText = casinoStorySlides[currentCasinoStorySlide].text;
+        casinoStoryTextDisplay.style.opacity = 1;
+    }, 150);
+}
+
+function finishCasinoStory() {
+    casinoStoryWatched = true;
+    document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+    initGame();
+}
+
+document.getElementById('next-casino-story-btn').addEventListener('click', () => {
+    currentCasinoStorySlide++;
+    if (currentCasinoStorySlide >= casinoStorySlides.length) {
+        finishCasinoStory();
+    } else {
+        updateCasinoStorySlide();
+    }
+});
+
+document.getElementById('skip-casino-intro-btn').addEventListener('click', () => {
+    finishCasinoStory();
+});
+
+// Casino Ending Logic
+const casinoEndingScreen = document.getElementById('casino-ending-screen');
+const casinoEndingTextDisplay = document.getElementById('casino-ending-text-display');
+const casinoEndingSlides = [
+    { text: "No... no! My chips! My cards! How could I lose to you?!" },
+    { text: "I had a royal flush! This is impossible!" },
+    { text: "Alright, alright... I yield. I am ruined." },
+    { text: "Take the Astral Deck. You've earned it, pilot. Just... leave my casino in peace." }
+];
+let currentCasinoEndingSlide = 0;
+
+function updateCasinoEndingSlide() {
+    casinoEndingTextDisplay.style.opacity = 0;
+    setTimeout(() => {
+        casinoEndingTextDisplay.innerText = casinoEndingSlides[currentCasinoEndingSlide].text;
+        casinoEndingTextDisplay.style.opacity = 1;
+    }, 150);
+}
+
+function finishCasinoEnding() {
+    document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+    endGame('VICTORY', window.tempReward);
+}
+
+document.getElementById('next-casino-ending-btn').addEventListener('click', () => {
+    currentCasinoEndingSlide++;
+    if (currentCasinoEndingSlide >= casinoEndingSlides.length) {
+        finishCasinoEnding();
+    } else {
+        updateCasinoEndingSlide();
+    }
+});
+
+document.getElementById('skip-casino-ending-btn').addEventListener('click', () => {
+    finishCasinoEnding();
+});
+
 document.getElementById('open-boss-select-btn').addEventListener('click', () => switchScreen(bossSelectScreen));
 document.getElementById('open-shop-btn').addEventListener('click', () => switchScreen(shopScreen));
 document.getElementById('open-armory-btn').addEventListener('click', () => switchScreen(armoryScreen));
@@ -756,7 +1284,14 @@ document.querySelectorAll('.menu-nav').forEach(btn => btn.addEventListener('clic
 document.querySelectorAll('.boss-btn').forEach(btn => btn.addEventListener('click', (e) => {
     currentTargetBoss = btn.getAttribute('data-boss');
     document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
-    initGame();
+
+    if (currentTargetBoss === 'CASINO_BOSS' && !casinoStoryWatched) {
+        currentCasinoStorySlide = 0;
+        updateCasinoStorySlide();
+        switchScreen(casinoStoryScreen);
+    } else {
+        initGame();
+    }
 }));
 
 buyThunderBtn.addEventListener('click', () => {
@@ -784,8 +1319,13 @@ document.getElementById('equip-missile-btn').addEventListener('click', () => { e
 document.getElementById('equip-none-btn').addEventListener('click', () => { equippedSpecial = 'none'; updateUI(); });
 document.getElementById('equip-nova-btn').addEventListener('click', () => { equippedSpecial = 'nova'; updateUI(); });
 document.getElementById('equip-super-shield-btn').addEventListener('click', () => { equippedSpecial = 'superShield'; updateUI(); });
+let astralDeckBtn = document.getElementById('equip-astral-deck-btn');
+if (astralDeckBtn) astralDeckBtn.addEventListener('click', () => { equippedSpecial = 'astralDeck'; updateUI(); });
 document.getElementById('equip-passivenone-btn').addEventListener('click', () => { equippedPassive = 'none'; updateUI(); });
 document.getElementById('equip-rapid-btn').addEventListener('click', () => { equippedPassive = 'rapid'; updateUI(); });
 document.getElementById('equip-shield-btn').addEventListener('click', () => { equippedPassive = 'shield'; updateUI(); });
+
+document.getElementById('equip-ship-normal-btn').addEventListener('click', () => { equippedShip = 'normal'; updateUI(); });
+document.getElementById('equip-ship-astral-btn').addEventListener('click', () => { equippedShip = 'astralship'; updateUI(); });
 
 requestAnimationFrame(animate);

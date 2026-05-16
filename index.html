@@ -42,6 +42,7 @@
                     <button class="btn" id="open-boss-select-btn">BOSS SELECT (PLAY)</button>
                     <button class="btn" id="open-shop-btn">SHOP</button>
                     <button class="btn" id="open-armory-btn">ARMORY</button>
+                    <button class="btn hidden" id="start-dlc-btn" style="border-color: #ffd700; color: #ffd700; text-shadow: 0 0 10px #ffd700; margin-top: 20px;">START DLC</button>
                 </div>
                 
                 <!-- BOSS MAP -->
@@ -76,6 +77,24 @@
                             </div>
                         </div>
 
+                        <div class="galaxy-zone hidden" id="galaxy-4" style="width: 100%; border-color: #00ffcc; background: rgba(0, 255, 204, 0.1);">
+                            <h2>GALAXY 4: The Neon Center</h2>
+                            <div class="map-nodes" style="align-items: center; gap: 20px;">
+                                <button class="btn boss-btn" data-boss="LADY_WEBS" style="border-color: #00ffcc; color: #00ffcc; padding: 20px 40px;">
+                                    LADY WEBS<br><small>(150 Coins)</small>
+                                </button>
+                                <button class="btn boss-btn" data-boss="SPACIAL_BUTTERFLY" style="border-color: #ff00ff; color: #ff00ff; padding: 20px 40px;">
+                                    SPACIAL BUTTERFLY<br><small>(200 Coins)</small>
+                                </button>
+                                <button class="btn boss-btn" data-boss="ASTRAL_DRAGON" style="border-color: #ff6600; color: #ff6600; padding: 20px 40px;">
+                                    FURY DRAGON<br><small>(300 Coins)</small>
+                                </button>
+                                <button class="btn boss-btn" id="galaxian-casino-btn" style="border-color: #ffd700; color: #ffd700; padding: 20px 40px;" disabled>
+                                    GALAXIAN CASINO<br><small>(You are going to come back when you have all the relics)</small>
+                                </button>
+                            </div>
+                        </div>
+
                     </div>
                     <button class="btn return-btn">RETURN TO MENU</button>
                 </div>
@@ -88,6 +107,42 @@
                     </div>
                     <div style="display:flex; gap: 20px; margin-top: 30px;">
                         <button class="btn" id="finish-game-btn" style="border-color: #0f0; color: #0f0; font-size: 1.5rem; text-shadow: 0 0 10px #0f0;">CONGRATULATIONS (RETURN)</button>
+                    </div>
+                </div>
+
+                <!-- DLC STORY SCREEN -->
+                <div id="dlc-story-screen" class="screen hidden">
+                    <img id="dlc-story-image" src="dlc_intro.png" style="width: 700px; height: 350px; object-fit: cover; border: 4px solid #ffd700; border-radius: 10px; box-shadow: 0 0 20px #ffd700; margin-bottom: 20px; transition: opacity 0.3s ease;">
+                    <div id="dlc-story-text" style="height: 120px; display: flex; align-items: center; justify-content: center; width: 80%; max-width: 700px;">
+                        <p id="dlc-story-text-display" style="font-size: 1.3rem; text-shadow: 0 0 10px #ffd700; text-align: center; margin: 0; color: #fff;"></p>
+                    </div>
+                    <div style="display:flex; gap: 20px; margin-top: 20px;">
+                        <button class="btn" id="skip-dlc-intro-btn" style="font-size: 1rem; padding: 10px 20px; border-color: #555; color: #aaa;">SKIP</button>
+                        <button class="btn" id="next-dlc-story-btn">NEXT</button>
+                    </div>
+                </div>
+
+                <!-- CASINO STORY SCREEN -->
+                <div id="casino-story-screen" class="screen hidden">
+                    <img id="casino-story-image" src="casino_story.png" style="width: 700px; height: 350px; object-fit: cover; border: 4px solid #ff0000; border-radius: 10px; box-shadow: 0 0 20px #ff0000; margin-bottom: 20px; transition: opacity 0.3s ease;">
+                    <div id="casino-story-text" style="height: 120px; display: flex; align-items: center; justify-content: center; width: 80%; max-width: 700px;">
+                        <p id="casino-story-text-display" style="font-size: 1.3rem; text-shadow: 0 0 10px #ff0000; text-align: center; margin: 0; color: #fff;"></p>
+                    </div>
+                    <div style="display:flex; gap: 20px; margin-top: 20px;">
+                        <button class="btn" id="skip-casino-intro-btn" style="font-size: 1rem; padding: 10px 20px; border-color: #555; color: #aaa;">SKIP</button>
+                        <button class="btn" id="next-casino-story-btn">NEXT</button>
+                    </div>
+                </div>
+
+                <!-- CASINO ENDING SCREEN -->
+                <div id="casino-ending-screen" class="screen hidden">
+                    <img id="casino-ending-image" src="casino_ending.png" style="width: 700px; height: 350px; object-fit: cover; border: 4px solid #00ffcc; border-radius: 10px; box-shadow: 0 0 20px #00ffcc; margin-bottom: 20px; transition: opacity 0.3s ease;">
+                    <div id="casino-ending-text" style="height: 120px; display: flex; align-items: center; justify-content: center; width: 80%; max-width: 700px;">
+                        <p id="casino-ending-text-display" style="font-size: 1.3rem; text-shadow: 0 0 10px #00ffcc; text-align: center; margin: 0; color: #fff;"></p>
+                    </div>
+                    <div style="display:flex; gap: 20px; margin-top: 20px;">
+                        <button class="btn" id="skip-casino-ending-btn" style="font-size: 1rem; padding: 10px 20px; border-color: #555; color: #aaa;">SKIP</button>
+                        <button class="btn" id="next-casino-ending-btn">NEXT</button>
                     </div>
                 </div>
 
@@ -131,10 +186,10 @@
                 </div>
 
                 <!-- ARMORY -->
-                <div id="armory-screen" class="screen hidden">
+                <div id="armory-screen" class="screen hidden" style="overflow-y: auto;">
                     <h1>ARMORY</h1>
                     <p>Equip your Weapons and Abilities</p>
-                    <div id="armory-container" style="display:flex; gap: 40px; margin: 30px;">
+                    <div id="armory-container" style="display:flex; flex-direction:column; align-items:center; gap: 40px; margin: 30px;">
                         <div class="armory-column" style="display:flex; flex-direction:column; gap:10px;">
                             <h2>WEAPONS</h2>
                             <button class="btn armory-btn" id="equip-default-btn" style="font-size:1.2rem;">Basic Blaster</button>
@@ -146,6 +201,7 @@
                             <button class="btn armory-btn" id="equip-none-btn" style="font-size:1.2rem;">No Special</button>
                             <button class="btn armory-btn hidden" id="equip-nova-btn" style="font-size:1.2rem;">Nova Bomb</button>
                             <button class="btn armory-btn hidden" id="equip-super-shield-btn" style="font-size:1.2rem;">Super Shield</button>
+                            <button class="btn armory-btn hidden" id="equip-astral-deck-btn" style="font-size:1.2rem; color: #ff0000; border-color: #ff0000;">Astral Deck</button>
                         </div>
                         <div class="armory-column" style="display:flex; flex-direction:column; gap:10px;">
                             <h2>PASSIVES</h2>
@@ -153,8 +209,13 @@
                             <button class="btn armory-btn hidden" id="equip-rapid-btn" style="font-size:1.2rem;">Rapid Engine</button>
                             <button class="btn armory-btn hidden" id="equip-shield-btn" style="font-size:1.2rem;">Energy Shield</button>
                         </div>
+                        <div class="armory-column" style="display:flex; flex-direction:column; gap:10px;">
+                            <h2>SPACESHIPS</h2>
+                            <button class="btn armory-btn" id="equip-ship-normal-btn" style="font-size:1.2rem;">Space Ship (Normal)</button>
+                            <button class="btn armory-btn hidden" id="equip-ship-astral-btn" style="font-size:1.2rem; color: #ffd700; border-color: #ffd700;">Astralship</button>
+                        </div>
                     </div>
-                    <h3 id="current-loadout" style="color: #ff0;">Currently Equipped: Basic Blaster | No Special | No Passive</h3>
+                    <h3 id="current-loadout" style="color: #ff0;">Currently Equipped: Space Ship (Normal) | Basic Blaster | No Special | No Passive</h3>
                     <button class="btn return-btn">RETURN TO MENU</button>
                 </div>
 
@@ -168,6 +229,7 @@
                 <div id="victory-screen" class="screen hidden">
                     <h1>MISSION ACCOMPLISHED</h1>
                     <p>Target Neutralized!</p>
+                    <p id="victory-relic-text" class="hidden" style="color: #00ffcc; text-shadow: 0 0 10px #00ffcc; font-size: 1.2rem; margin: 15px 0;"></p>
                     <p>Coins Earned: +<span id="victory-coins">0</span></p>
                     <button class="btn return-btn menu-nav" id="play-again-btn">RETURN TO MENU</button>
                 </div>
